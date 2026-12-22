@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Sans, IBM_Plex_Mono, Fraunces } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
+import { CoreModeBanner } from "@/components/CoreModeBanner";
 import "./globals.css";
 
 const display = Fraunces({
@@ -36,7 +37,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${display.variable} ${body.variable} ${mono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <CoreModeBanner />
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );

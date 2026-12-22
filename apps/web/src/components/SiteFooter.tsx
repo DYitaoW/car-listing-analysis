@@ -15,6 +15,9 @@ export function SiteFooter() {
           <Link href="/check" className="hover:text-accent">
             Check a listing
           </Link>
+          <Link href="/listings" className="hover:text-accent">
+            My listings
+          </Link>
           <Link href="/#limits" className="hover:text-accent">
             Limits
           </Link>

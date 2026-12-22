@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
+import { coreMode } from "@/lib/features";
 
 export function SiteHeader({ tone = "light" }: { tone?: "light" | "on-hero" }) {
   const onHero = tone === "on-hero";
@@ -32,25 +33,25 @@ export function SiteHeader({ tone = "light" }: { tone?: "light" | "on-hero" }) {
         >
           Demo
         </Link>
+        {coreMode || (configured && user) ? (
+          <Link
+            href="/listings"
+            className={`hidden text-sm font-medium sm:inline ${
+              onHero ? "text-white/80 hover:text-white" : "text-muted hover:text-ink"
+            }`}
+          >
+            My listings
+          </Link>
+        ) : null}
         {configured && user ? (
-          <>
-            <Link
-              href="/listings"
-              className={`hidden text-sm font-medium sm:inline ${
-                onHero ? "text-white/80 hover:text-white" : "text-muted hover:text-ink"
-              }`}
-            >
-              My listings
-            </Link>
-            <Link
-              href="/settings"
-              className={`hidden text-sm font-medium sm:inline ${
-                onHero ? "text-white/80 hover:text-white" : "text-muted hover:text-ink"
-              }`}
-            >
-              Settings
-            </Link>
-          </>
+          <Link
+            href="/settings"
+            className={`hidden text-sm font-medium sm:inline ${
+              onHero ? "text-white/80 hover:text-white" : "text-muted hover:text-ink"
+            }`}
+          >
+            Settings
+          </Link>
         ) : null}
         <Link
           href="/check"

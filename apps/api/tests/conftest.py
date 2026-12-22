@@ -10,6 +10,8 @@ os.environ["JOB_BACKEND"] = "inprocess"
 os.environ["SUPABASE_URL"] = ""
 os.environ["SUPABASE_SERVICE_ROLE_KEY"] = ""
 os.environ["GEMINI_API_KEY"] = ""
+os.environ["CORE_MODE"] = "true"
+os.environ["AUTH_ENABLED"] = "false"
 
 import pytest
 from httpx import ASGITransport, AsyncClient

@@ -11,7 +11,7 @@ export default function AuthCallbackPage() {
   useEffect(() => {
     const supabase = getSupabase();
     if (!supabase) {
-      setError("Supabase Auth is not configured.");
+      setError("Accounts are off or Supabase Auth is not configured.");
       return;
     }
 

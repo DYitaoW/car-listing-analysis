@@ -134,12 +134,16 @@ SUPABASE_JWT_SECRET=your-jwt-secret
 SUPABASE_STORAGE_BUCKET=listing-images
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+CORE_MODE=false
+AUTH_ENABLED=true
 AUTH_REQUIRED=true
+NEXT_PUBLIC_CORE_MODE=false
+NEXT_PUBLIC_AUTH_ENABLED=true
 ```
 
-Without Supabase Auth vars, the site still works anonymously and images land under `apps/api/data/uploads`.
+By default the project runs in **core mode**: login and account settings stay in the code but are turned off, and listing analysis works anonymously even if Supabase keys are present. Images land under `apps/api/data/uploads` unless Storage is configured.
 
-With Auth configured, `/check` requires sign-in and listings are saved under **My listings**. Account password reset, sign-out, and delete live at `/settings`.
+To re-enable accounts later, set `CORE_MODE=false`, `AUTH_ENABLED=true`, and the matching `NEXT_PUBLIC_*` flags, then restart web + API. With accounts on and Auth configured, `/check` requires sign-in and listings are saved under **My listings**. Account password reset, sign-out, and delete live at `/settings`.
 
 The homepage includes a **demo listing** (`/#demo`, or `/check?demo=1`). Write endpoints are rate-limited per IP/user (`RATE_LIMIT_ENABLED=true`).
 

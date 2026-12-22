@@ -12,6 +12,8 @@ async def auth_client(monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
     monkeypatch.setenv("SUPABASE_ANON_KEY", "anon-test-key")
     monkeypatch.setenv("SUPABASE_JWT_SECRET", JWT_SECRET)
+    monkeypatch.setenv("CORE_MODE", "false")
+    monkeypatch.setenv("AUTH_ENABLED", "true")
     monkeypatch.setenv("AUTH_REQUIRED", "true")
     get_settings.cache_clear()
 
@@ -27,6 +29,8 @@ async def auth_client(monkeypatch):
     monkeypatch.delenv("SUPABASE_URL", raising=False)
     monkeypatch.delenv("SUPABASE_ANON_KEY", raising=False)
     monkeypatch.delenv("SUPABASE_JWT_SECRET", raising=False)
+    monkeypatch.setenv("CORE_MODE", "true")
+    monkeypatch.setenv("AUTH_ENABLED", "false")
     monkeypatch.delenv("AUTH_REQUIRED", raising=False)
     get_settings.cache_clear()
 
