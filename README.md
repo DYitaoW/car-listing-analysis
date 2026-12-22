@@ -14,7 +14,7 @@ This is **not** a Carfax substitute and does **not** verify titles. Reports alwa
 | Shared types | `packages/types`, `packages/api-client` |
 | Object storage | **Supabase Storage** (preferred) or local disk stub |
 | Jobs | In-process asyncio (default) or Redis + ARQ |
-| VIN / recalls | NHTSA vPIC + NHTSA Recalls (free) |
+| VIN / recalls / catalog | NHTSA vPIC, NHTSA Recalls, NHTSA NCAP, EPA FuelEconomy.gov (free) |
 | Vision LLM | Local photo inspection always · `stub` (default) · Gemini · Ollama |
 
 ### Why Supabase (not Firebase) for storage
@@ -83,7 +83,7 @@ pnpm start
 
 The browser talks to `/api/lv` on the web origin; the Next server proxies that to the API.
 
-`LLM_PROVIDER=stub` still inspects uploaded photos and, when a VIN is present, calls NHTSA. Set `LLM_PROVIDER=gemini` (with `GEMINI_API_KEY`) or `LLM_PROVIDER=ollama` to compare photos with the description.
+`LLM_PROVIDER=stub` still inspects uploaded photos and calls public vehicle catalogs. A VIN is decoded with NHTSA vPIC for trim and factory equipment. Year/make/model lookups add NHTSA crash-test variants and ratings, plus EPA powertrain configurations when that service responds. Set `LLM_PROVIDER=gemini` (with `GEMINI_API_KEY`) or `LLM_PROVIDER=ollama` to compare photos with the description.
 
 Copy `.env.example` to `.env` for optional Supabase / Gemini keys (`install.cmd` / `install.sh` do this automatically).
 

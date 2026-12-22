@@ -179,6 +179,29 @@ export default function App() {
                 <Text style={[styles.score, { color: scoreColor }]}>{listing.report.riskScore}</Text>
                 <Text style={styles.sub}>{listing.report.summary}</Text>
                 <Text style={styles.badge}>History not checked · Title not verified</Text>
+                {listing.report.vehicleProfile?.checked ? (
+                  <Text style={styles.sub}>
+                    Catalog{" "}
+                    {[
+                      listing.report.vehicleProfile.year,
+                      listing.report.vehicleProfile.make,
+                      listing.report.vehicleProfile.model,
+                      listing.report.vehicleProfile.trim,
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    {listing.report.vehicleProfile.safety?.overall
+                      ? ` · NHTSA ${listing.report.vehicleProfile.safety.overall} stars`
+                      : ""}
+                    {listing.report.vehicleProfile.equipment?.length
+                      ? ` · ${listing.report.vehicleProfile.equipment
+                          .filter((item) => item.status.toLowerCase() === "standard")
+                          .slice(0, 4)
+                          .map((item) => item.name)
+                          .join(", ")}`
+                      : ""}
+                  </Text>
+                ) : null}
                 {listing.report.imageFindings?.map((line) => (
                   <Text key={line} style={styles.sub}>
                     {line}

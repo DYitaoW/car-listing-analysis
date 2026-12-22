@@ -27,6 +27,12 @@ export interface RiskFlag {
   message: string;
 }
 
+export interface EquipmentItem {
+  name: string;
+  status: string;
+  source: string;
+}
+
 export interface VinDecoded {
   make?: string;
   model?: string;
@@ -46,6 +52,71 @@ export interface VinDecoded {
   plantCountry?: string;
   vehicleType?: string;
   errorText?: string;
+  transmissionSpeeds?: string;
+  engineModel?: string;
+  engineConfiguration?: string;
+  turbo?: string;
+  electrificationLevel?: string;
+  fuelTypeSecondary?: string;
+  seats?: string;
+  gvwr?: string;
+  bodyCabType?: string;
+  wheelbaseIn?: string;
+  manufacturer?: string;
+  equipment?: EquipmentItem[];
+}
+
+export interface CatalogVariant {
+  label: string;
+  source: string;
+  vehicleId?: string | null;
+  matched: boolean;
+}
+
+export interface SafetyRating {
+  vehicleId?: string | null;
+  description?: string | null;
+  overall?: string | null;
+  frontal?: string | null;
+  side?: string | null;
+  rollover?: string | null;
+  electronicStabilityControl?: string | null;
+  forwardCollisionWarning?: string | null;
+  laneDepartureWarning?: string | null;
+}
+
+export interface EpaMatch {
+  vehicleId?: string | null;
+  label?: string | null;
+  cityMpg?: string | null;
+  highwayMpg?: string | null;
+  combinedMpg?: string | null;
+  fuelType?: string | null;
+  drive?: string | null;
+  transmission?: string | null;
+  displacementL?: string | null;
+}
+
+export interface CatalogSource {
+  name: string;
+  ok: boolean;
+  detail: string;
+}
+
+export interface VehicleProfile {
+  checked: boolean;
+  identitySource: "vin" | "listing" | "none";
+  year?: string | null;
+  make?: string | null;
+  model?: string | null;
+  trim?: string | null;
+  equipment: EquipmentItem[];
+  safety?: SafetyRating | null;
+  safetyVariants: CatalogVariant[];
+  epaConfigurations: CatalogVariant[];
+  epaMatch?: EpaMatch | null;
+  sources: CatalogSource[];
+  note: string;
 }
 
 export interface AnalysisReport {
@@ -85,6 +156,7 @@ export interface AnalysisReport {
     topComponents: Array<{ component: string; count: number }>;
     note: string;
   };
+  vehicleProfile?: VehicleProfile;
   imageFindings: string[];
   historyChecked: false;
   titleVerified: false;

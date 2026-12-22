@@ -105,6 +105,38 @@ export const DEMO_LISTING: Listing = {
         },
       ],
     },
+    vehicleProfile: {
+      checked: true,
+      identitySource: "vin",
+      year: "2016",
+      make: "Honda",
+      model: "Accord",
+      trim: "EX",
+      equipment: [
+        { name: "Rear visibility camera", status: "Standard", source: "nhtsa_vpic" },
+        { name: "Electronic stability control", status: "Standard", source: "nhtsa_vpic" },
+      ],
+      safety: {
+        description: "2016 Honda Accord 2 DR",
+        overall: "5",
+        frontal: "5",
+        side: "5",
+        rollover: "4",
+      },
+      safetyVariants: [
+        { label: "2016 Honda Accord 2 DR", source: "nhtsa_ncap", vehicleId: "demo", matched: true },
+      ],
+      epaConfigurations: [],
+      epaMatch: null,
+      sources: [
+        {
+          name: "NHTSA vPIC",
+          ok: true,
+          detail: "Demo catalog snapshot. A live check queries NHTSA and EPA.",
+        },
+      ],
+      note: "Catalog facts come from public NHTSA and EPA records for this year, make, and model. They describe factory patterns and tested variants, not this vehicle's history or title.",
+    },
     modelIssues: {
       checked: true,
       complaintCount: 120,
