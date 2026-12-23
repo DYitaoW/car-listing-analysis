@@ -267,6 +267,7 @@ async def analyze_with_vlm(
     vin_decoded: VinDecoded | None = None,
     listing_color: str | None = None,
     attribute_checks: list[AttributeCheck] | None = None,
+    standard_equipment: list[str] | None = None,
 ) -> VlmAssessment | None:
     prepared: list[tuple[bytes, str]] = []
     for image in images:
@@ -289,6 +290,7 @@ async def analyze_with_vlm(
         vin_decoded=vin_decoded,
         listing_color=listing_color,
         attribute_checks=attribute_checks or [],
+        standard_equipment=standard_equipment or [],
     )
     if provider == "gemini":
         raw = await _gemini(prompt, prepared, settings)
@@ -310,6 +312,7 @@ def _prompt(
     vin_decoded: VinDecoded | None,
     listing_color: str | None,
     attribute_checks: list[AttributeCheck],
+    standard_equipment: list[str] | None = None,
 ) -> str:
     claim_text = ", ".join(claims) if claims else "none extracted"
     price_text = "unknown" if price is None else str(price)
@@ -329,6 +332,12 @@ def _prompt(
             ("cylinders", vin_decoded.engine_cylinders),
             ("hp", vin_decoded.engine_hp),
             ("transmission", vin_decoded.transmission),
+            ("transmission_speeds", vin_decoded.transmission_speeds),
+            ("engine_model", vin_decoded.engine_model),
+            ("turbo", vin_decoded.turbo),
+            ("electrification", vin_decoded.electrification_level),
+            ("seats", vin_decoded.seats),
+            ("cab", vin_decoded.body_cab_type),
         ):
             if value:
                 vin_lines.append(f"- {label}: {value}")
@@ -340,6 +349,10 @@ def _prompt(
     if listing_color and not any(c.attribute == "color" for c in attribute_checks):
         focus.append(f"- color: expected {listing_color} (from listing)")
     focus_block = "\n".join(focus) if focus else "- none beyond general consistency"
+    equipment_block = (
+        "\n".join(f"- {name}" for name in (standard_equipment or [])[:12])
+        or "- none reported as standard"
+    )
 
     return f"""You assess risk signals in a user-submitted vehicle listing. You do not verify title, ownership, or vehicle history.
 
@@ -355,6 +368,9 @@ NHTSA VIN decode (factory attributes — paint color is NEVER in the VIN):
 
 Attributes that need photo evidence when possible:
 {focus_block}
+
+Factory equipment reported as standard (look for visible proof; absence in one photo is not proof it is missing):
+{equipment_block}
 
 You are seeing {shown} of {total} uploaded photos.
 

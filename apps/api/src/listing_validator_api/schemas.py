@@ -30,6 +30,14 @@ class RiskFlag(CamelModel):
     message: str
 
 
+class EquipmentItem(CamelModel):
+    """Factory equipment reported by a public source. Blank source fields are omitted."""
+
+    name: str
+    status: str
+    source: str
+
+
 class VinDecoded(CamelModel):
     make: str | None = None
     model: str | None = None
@@ -49,6 +57,18 @@ class VinDecoded(CamelModel):
     plant_country: str | None = None
     vehicle_type: str | None = None
     error_text: str | None = None
+    transmission_speeds: str | None = None
+    engine_model: str | None = None
+    engine_configuration: str | None = None
+    turbo: str | None = None
+    electrification_level: str | None = None
+    fuel_type_secondary: str | None = None
+    seats: str | None = None
+    gvwr: str | None = None
+    body_cab_type: str | None = None
+    wheelbase_in: str | None = None
+    manufacturer: str | None = None
+    equipment: list[EquipmentItem] = Field(default_factory=list)
 
 
 PhotoEvidence = Literal["supported", "contradicted", "unclear", "not_applicable"]
@@ -110,6 +130,64 @@ class ModelIssuesInfo(CamelModel):
     )
 
 
+class CatalogVariant(CamelModel):
+    label: str
+    source: str
+    vehicle_id: str | None = None
+    matched: bool = False
+
+
+class SafetyRating(CamelModel):
+    vehicle_id: str | None = None
+    description: str | None = None
+    overall: str | None = None
+    frontal: str | None = None
+    side: str | None = None
+    rollover: str | None = None
+    electronic_stability_control: str | None = None
+    forward_collision_warning: str | None = None
+    lane_departure_warning: str | None = None
+
+
+class EpaMatch(CamelModel):
+    vehicle_id: str | None = None
+    label: str | None = None
+    city_mpg: str | None = None
+    highway_mpg: str | None = None
+    combined_mpg: str | None = None
+    fuel_type: str | None = None
+    drive: str | None = None
+    transmission: str | None = None
+    displacement_l: str | None = None
+
+
+class CatalogSource(CamelModel):
+    name: str
+    ok: bool
+    detail: str
+
+
+class VehicleProfile(CamelModel):
+    """Public year/make/model catalog facts. Not a title or history report."""
+
+    checked: bool = False
+    identity_source: Literal["vin", "listing", "none"] = "none"
+    year: str | None = None
+    make: str | None = None
+    model: str | None = None
+    trim: str | None = None
+    equipment: list[EquipmentItem] = Field(default_factory=list)
+    safety: SafetyRating | None = None
+    safety_variants: list[CatalogVariant] = Field(default_factory=list)
+    epa_configurations: list[CatalogVariant] = Field(default_factory=list)
+    epa_match: EpaMatch | None = None
+    sources: list[CatalogSource] = Field(default_factory=list)
+    note: str = (
+        "Catalog facts come from public NHTSA and EPA records for this year, make, and model. "
+        "They describe factory patterns and tested variants, not this vehicle's history or title."
+    )
+
+
 class AnalysisReport(CamelModel):
     risk_score: int = Field(ge=0, le=100)
     confidence: float = Field(ge=0, le=1)
@@ -122,6 +200,7 @@ class AnalysisReport(CamelModel):
     model_issues: ModelIssuesInfo = Field(
         default_factory=lambda: ModelIssuesInfo(checked=False)
     )
+    vehicle_profile: VehicleProfile = Field(default_factory=VehicleProfile)
     image_findings: list[str] = Field(default_factory=list)
     history_checked: Literal[False] = False
     title_verified: Literal[False] = False

@@ -9,12 +9,15 @@ from listing_validator_api.schemas import (
     AnalysisReport,
     AttributeCheck,
     ClaimCheck,
+    EquipmentItem,
     ModelIssuesInfo,
     RecallsInfo,
     RiskFlag,
+    VehicleProfile,
     VinDecoded,
     VinMatch,
 )
+from listing_validator_api.vehicle_catalog import fetch_vehicle_profile
 from listing_validator_api.vision import (
     ImageInspection,
     ImagePayload,
@@ -184,6 +187,16 @@ async def analyze_listing(
     flags.extend(_recall_flags(recall_info))
     flags.extend(_model_issue_flags(model_issues))
 
+    vehicle_profile = await _safe_vehicle_profile(vin_match.decoded, f"{title}\n{description}")
+    equipment_checks = _equipment_checks(
+        f"{title}\n{description}",
+        vehicle_profile.equipment,
+        source="vin" if vehicle_profile.identity_source == "vin" else "listing",
+    )
+    attribute_checks.extend(equipment_checks)
+    flags.extend(_attribute_flags(equipment_checks))
+    findings.extend(_profile_findings(vehicle_profile))
+
     if price is not None and 0 < price < 1500:
         flags.append(
             RiskFlag(
@@ -208,6 +221,11 @@ async def analyze_listing(
                 vin_decoded=vin_match.decoded,
                 listing_color=listing_color,
                 attribute_checks=attribute_checks,
+                standard_equipment=[
+                    item.name
+                    for item in vehicle_profile.equipment
+                    if item.status.lower() == "standard"
+                ],
             )
         except VlmNotConfiguredError as exc:
             vlm_error = str(exc)
@@ -251,8 +269,8 @@ async def analyze_listing(
     claim_checks = _merge_claims(text_claims, vlm.claim_checks if vlm else [], settings.llm_provider, vlm_error)
     flags = _dedupe_flags(flags)
     risk = _score(flags, vlm.risk_adjustment if vlm else 0)
-    confidence = _confidence(inspection, vin_match, vlm is not None)
-    summary = _summary(settings.llm_provider, vlm, vin_match, vlm_error)
+    confidence = _confidence(inspection, vin_match, vlm is not None, vehicle_profile)
+    summary = _summary(settings.llm_provider, vlm, vin_match, vlm_error, vehicle_profile)
 
     vin_match = VinMatch(
         checked=vin_match.checked,
@@ -271,8 +289,152 @@ async def analyze_listing(
         vin_match=vin_match,
         recalls=recall_info,
         model_issues=model_issues,
+        vehicle_profile=vehicle_profile,
         image_findings=findings,
     )
+
+
+_EQUIPMENT_CLAIMS: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
+    ("backup camera", ("backup camera", "back up camera", "rear camera", "rearview camera", "reversing camera"), ("backup camera", "rear visibility camera")),
+    ("blind-spot monitoring", ("blind spot", "blind-spot", "blis"), ("blind-spot monitoring", "blind-spot intervention")),
+    ("adaptive cruise", ("adaptive cruise",), ("adaptive cruise control",)),
+    ("lane keeping", ("lane keep", "lane-keep", "lane departure"), ("lane keeping assist", "lane departure warning", "lane centering")),
+    ("forward collision warning", ("forward collision", "automatic emergency braking", "collision warning"), ("forward collision warning", "crash imminent braking", "pedestrian automatic emergency braking")),
+    ("parking sensors", ("park assist", "parking sensor", "parking sensors"), ("park assist",)),
+    ("keyless ignition", ("keyless ignition", "push button start", "push-button start"), ("keyless ignition",)),
+)
+
+
+async def _safe_vehicle_profile(decoded: VinDecoded | None, listing_text: str) -> VehicleProfile:
+    try:
+        return await fetch_vehicle_profile(decoded, listing_text)
+    except Exception:
+        return VehicleProfile(
+            checked=False,
+            note="Public vehicle catalog lookup failed. VIN, recall, and photo checks still ran.",
+        )
+
+
+def _claim_window(text: str, phrase: str) -> str | None:
+    match = re.search(rf".{{0,24}}{re.escape(phrase)}.{{0,12}}", text.lower())
+    return match.group(0) if match else None
+
+
+def _negated(window: str) -> bool:
+    return bool(re.search(r"\b(no|without|missing|lacks|lack)\b", window))
+
+
+def _equipment_for_claim(equipment: list[EquipmentItem], names: tuple[str, ...]) -> EquipmentItem | None:
+    wanted = {name.lower() for name in names}
+    reported = [item for item in equipment if item.name.lower() in wanted]
+    if not reported:
+        return None
+    standard = next((item for item in reported if item.status.lower() == "standard"), None)
+    return standard or reported[0]
+
+
+def _equipment_checks(
+    text: str,
+    equipment: list[EquipmentItem],
+    *,
+    source: str,
+) -> list[AttributeCheck]:
+    checks: list[AttributeCheck] = []
+    attr_source = "vin" if source == "vin" else "listing"
+    for _label, phrases, equipment_names in _EQUIPMENT_CLAIMS:
+        window = next((found for phrase in phrases if (found := _claim_window(text, phrase))), None)
+        if window is None:
+            continue
+        item = _equipment_for_claim(equipment, equipment_names)
+        if item is None:
+            checks.append(
+                AttributeCheck(
+                    attribute=f"equipment:{equipment_names[0]}",
+                    expected=None,
+                    source=attr_source,  # type: ignore[arg-type]
+                    listing_match=None,
+                    photo_evidence="unclear",
+                    detail=(
+                        f"Listing mentions {phrases[0]}, but public records did not report that "
+                        "equipment for this VIN or catalog match. A blank field is not proof it is missing."
+                    ),
+                )
+            )
+            continue
+        denied = _negated(window)
+        status = item.status.lower()
+        if denied and status == "standard":
+            listing_match = False
+            detail = (
+                f"Listing says the vehicle lacks {item.name}, but {item.source} lists it as Standard "
+                "for this factory pattern. Photos should confirm the equipment."
+            )
+        elif denied:
+            listing_match = None
+            detail = (
+                f"Listing says the vehicle lacks {item.name}. Public records list it as {item.status}, "
+                "so this VIN may or may not have it."
+            )
+        elif status == "standard":
+            listing_match = True
+            detail = f"Listing mentions {item.name}, which public records list as Standard."
+        elif status == "optional":
+            listing_match = None
+            detail = (
+                f"Listing mentions {item.name}, which public records list as Optional. "
+                "Photos should confirm this vehicle actually has it."
+            )
+        else:
+            listing_match = True
+            detail = f"Listing mentions {item.name}, reported as {item.status}."
+        checks.append(
+            AttributeCheck(
+                attribute=f"equipment:{item.name.lower()}",
+                expected=item.name,
+                source=attr_source,  # type: ignore[arg-type]
+                listing_match=listing_match,
+                photo_evidence="unclear",
+                detail=detail,
+            )
+        )
+    return checks
+
+
+def _profile_findings(profile: VehicleProfile) -> list[str]:
+    if not profile.checked:
+        return []
+    findings: list[str] = []
+    label = " ".join(part for part in (profile.year, profile.make, profile.model, profile.trim) if part)
+    if label:
+        origin = "VIN" if profile.identity_source == "vin" else "listing text"
+        findings.append(f"Public vehicle catalog identity from {origin}: {label}.")
+    standard = [item.name for item in profile.equipment if item.status.lower() == "standard"]
+    optional = [item.name for item in profile.equipment if item.status.lower() == "optional"]
+    if standard:
+        findings.append("Reported standard equipment: " + ", ".join(standard[:8]) + ".")
+    if optional:
+        findings.append("Reported optional equipment: " + ", ".join(optional[:6]) + ".")
+    if profile.safety and profile.safety.overall:
+        findings.append(
+            f"NHTSA crash rating for {profile.safety.description or label}: "
+            f"{profile.safety.overall} stars overall."
+        )
+    if profile.safety_variants:
+        findings.append(
+            "NCAP tested variants: "
+            + "; ".join(variant.label for variant in profile.safety_variants[:4])
+            + "."
+        )
+    if profile.epa_match and profile.epa_match.combined_mpg:
+        findings.append(
+            f"EPA configuration {profile.epa_match.label or ''} rated "
+            f"{profile.epa_match.combined_mpg} mpg combined.".replace("  ", " ")
+        )
+    elif profile.epa_configurations:
+        findings.append(
+            f"EPA lists {len(profile.epa_configurations)} powertrain configuration(s) for this model."
+        )
+    return findings
 
 
 async def _vin_and_recalls(
@@ -562,6 +724,16 @@ def _attribute_flags(checks: list[AttributeCheck]) -> list[RiskFlag]:
                     message=f"Listing drive claims conflict with VIN drive type ({check.expected}).",
                 )
             )
+        if check.attribute.startswith("equipment:") and check.listing_match is False and check.expected:
+            slug = re.sub(r"[^a-z0-9]+", "_", (check.expected or "item").lower()).strip("_")
+            flags.append(
+                RiskFlag(
+                    code=f"equipment_conflict_{slug}"[:48],
+                    severity="medium",
+                    message=check.detail
+                    or f"Listing equipment claims conflict with public records for {check.expected}.",
+                )
+            )
         if check.photo_evidence == "contradicted":
             code = f"photo_{check.attribute}_contradicted"
             severity = "high" if check.attribute in {"trim", "color", "make", "model"} else "medium"
@@ -767,7 +939,12 @@ def _score(flags: list[RiskFlag], risk_adjustment: int) -> int:
     return max(0, min(100, total))
 
 
-def _confidence(inspection: ImageInspection, vin_match: VinMatch, used_vlm: bool) -> float:
+def _confidence(
+    inspection: ImageInspection,
+    vin_match: VinMatch,
+    used_vlm: bool,
+    vehicle_profile: VehicleProfile | None = None,
+) -> float:
     confidence = 0.34
     if inspection.readable_count >= 3:
         confidence += 0.12
@@ -775,12 +952,22 @@ def _confidence(inspection: ImageInspection, vin_match: VinMatch, used_vlm: bool
         confidence += 0.06
     if vin_match.checked and vin_match.decoded and (vin_match.decoded.make or vin_match.decoded.model):
         confidence += 0.18
+    if vehicle_profile and vehicle_profile.checked and (
+        vehicle_profile.equipment or vehicle_profile.safety or vehicle_profile.epa_configurations
+    ):
+        confidence += 0.04
     if used_vlm:
         confidence += 0.2
     return round(min(0.9, confidence), 2)
 
 
-def _summary(provider: str, vlm: VlmAssessment | None, vin_match: VinMatch, vlm_error: str | None) -> str:
+def _summary(
+    provider: str,
+    vlm: VlmAssessment | None,
+    vin_match: VinMatch,
+    vlm_error: str | None,
+    vehicle_profile: VehicleProfile | None = None,
+) -> str:
     parts: list[str] = []
     if vlm and vlm.summary:
         parts.append(vlm.summary)
@@ -806,4 +993,17 @@ def _summary(provider: str, vlm: VlmAssessment | None, vin_match: VinMatch, vlm_
             parts.append(f"The VIN decodes to {label}, which conflicts with the listing text.")
         else:
             parts.append(f"The VIN decodes to {label}.")
+    if vehicle_profile and vehicle_profile.checked:
+        catalog = " ".join(
+            part
+            for part in (vehicle_profile.year, vehicle_profile.make, vehicle_profile.model, vehicle_profile.trim)
+            if part
+        )
+        if vehicle_profile.safety and vehicle_profile.safety.overall:
+            parts.append(
+                f"NHTSA lists a {vehicle_profile.safety.overall}-star overall rating for "
+                f"{vehicle_profile.safety.description or catalog}."
+            )
+        elif catalog:
+            parts.append(f"Public catalog records were checked for {catalog}.")
     return " ".join(parts)

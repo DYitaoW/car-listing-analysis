@@ -526,7 +526,7 @@ export function Checker() {
                         : ""}
                     </p>
                     {listing.report.vinMatch.decoded ? (
-                      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted sm:grid-cols-3">
+                      <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs text-muted">
                         {(
                           [
                             ["Body", listing.report.vinMatch.decoded.bodyClass],
@@ -536,14 +536,22 @@ export function Checker() {
                             ["Engine", listing.report.vinMatch.decoded.displacementL
                               ? `${listing.report.vinMatch.decoded.displacementL}L`
                               : null],
+                            ["Cyl", listing.report.vinMatch.decoded.engineCylinders],
+                            ["HP", listing.report.vinMatch.decoded.engineHp],
                             ["Trans", listing.report.vinMatch.decoded.transmission],
+                            ["Speeds", listing.report.vinMatch.decoded.transmissionSpeeds],
+                            ["Engine model", listing.report.vinMatch.decoded.engineModel],
+                            ["Turbo", listing.report.vinMatch.decoded.turbo],
+                            ["Powertrain", listing.report.vinMatch.decoded.electrificationLevel],
+                            ["Seats", listing.report.vinMatch.decoded.seats],
+                            ["Cab", listing.report.vinMatch.decoded.bodyCabType],
                           ] as const
                         )
                           .filter(([, value]) => Boolean(value))
                           .map(([label, value]) => (
                             <div key={label}>
                               <dt className="font-mono uppercase tracking-wide">{label}</dt>
-                              <dd className="text-ink">{value}</dd>
+                              <dd className="break-words text-ink">{value}</dd>
                             </div>
                           ))}
                       </dl>
@@ -551,6 +559,106 @@ export function Checker() {
                     <p className="text-xs text-muted">
                       Paint color is not in the VIN — color checks come from listing text vs photos.
                     </p>
+                  </div>
+                ) : null}
+                {listing.report.vehicleProfile?.checked ? (
+                  <div className="space-y-3 border-t border-[var(--line)] pt-4">
+                    <p className="font-mono text-xs tracking-wider text-muted uppercase">
+                      Public vehicle catalog
+                    </p>
+                    <p className="text-sm text-ink">
+                      {[
+                        listing.report.vehicleProfile.year,
+                        listing.report.vehicleProfile.make,
+                        listing.report.vehicleProfile.model,
+                        listing.report.vehicleProfile.trim,
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
+                      {listing.report.vehicleProfile.identitySource === "vin"
+                        ? " · from VIN"
+                        : listing.report.vehicleProfile.identitySource === "listing"
+                          ? " · from listing text"
+                          : ""}
+                    </p>
+                    {listing.report.vehicleProfile.safety?.overall ? (
+                      <p className="text-sm text-ink">
+                        NHTSA crash rating {listing.report.vehicleProfile.safety.overall} stars overall
+                        {listing.report.vehicleProfile.safety.frontal
+                          ? ` · frontal ${listing.report.vehicleProfile.safety.frontal}`
+                          : ""}
+                        {listing.report.vehicleProfile.safety.side
+                          ? ` · side ${listing.report.vehicleProfile.safety.side}`
+                          : ""}
+                        {listing.report.vehicleProfile.safety.rollover
+                          ? ` · rollover ${listing.report.vehicleProfile.safety.rollover}`
+                          : ""}
+                        {listing.report.vehicleProfile.safety.description
+                          ? ` · ${listing.report.vehicleProfile.safety.description}`
+                          : ""}
+                      </p>
+                    ) : null}
+                    {listing.report.vehicleProfile.equipment?.length ? (
+                      <ul className="grid grid-cols-1 gap-1 text-xs sm:grid-cols-2">
+                        {listing.report.vehicleProfile.equipment.map((item) => (
+                          <li key={`${item.source}-${item.name}`} className="text-muted">
+                            <span className="text-ink">{item.name}</span> · {item.status}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    {listing.report.vehicleProfile.safetyVariants?.length ? (
+                      <div>
+                        <p className="font-mono text-[11px] tracking-wide text-muted uppercase">
+                          Crash-test variants
+                        </p>
+                        <ul className="mt-1 space-y-1 text-xs text-muted">
+                          {listing.report.vehicleProfile.safetyVariants.map((variant) => (
+                            <li key={variant.vehicleId ?? variant.label}>
+                              {variant.label}
+                              {variant.matched ? " · closest match" : ""}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                    {listing.report.vehicleProfile.epaConfigurations?.length ? (
+                      <div>
+                        <p className="font-mono text-[11px] tracking-wide text-muted uppercase">
+                          EPA configurations
+                        </p>
+                        <ul className="mt-1 space-y-1 text-xs text-muted">
+                          {listing.report.vehicleProfile.epaConfigurations.map((variant) => (
+                            <li key={variant.vehicleId ?? variant.label}>
+                              {variant.label}
+                              {variant.matched ? " · closest match" : ""}
+                            </li>
+                          ))}
+                        </ul>
+                        {listing.report.vehicleProfile.epaMatch?.combinedMpg ? (
+                          <p className="mt-1 text-xs text-ink">
+                            Matched EPA rating {listing.report.vehicleProfile.epaMatch.combinedMpg} mpg
+                            combined
+                            {listing.report.vehicleProfile.epaMatch.cityMpg
+                              ? ` · ${listing.report.vehicleProfile.epaMatch.cityMpg} city`
+                              : ""}
+                            {listing.report.vehicleProfile.epaMatch.highwayMpg
+                              ? ` · ${listing.report.vehicleProfile.epaMatch.highwayMpg} highway`
+                              : ""}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    {listing.report.vehicleProfile.sources?.length ? (
+                      <ul className="space-y-1 text-xs text-muted">
+                        {listing.report.vehicleProfile.sources.map((source) => (
+                          <li key={source.name}>
+                            {source.name}: {source.ok ? "checked" : "unavailable"} — {source.detail}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    <p className="text-xs text-muted">{listing.report.vehicleProfile.note}</p>
                   </div>
                 ) : null}
                 {listing.report.recalls.checked && listing.report.recalls.campaigns?.length ? (
