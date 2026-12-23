@@ -35,7 +35,12 @@ class Settings(BaseSettings):
     supabase_anon_key: str = ""
     supabase_jwt_secret: str = ""
     supabase_storage_bucket: str = "listing-images"
-    # When true (default) and Supabase Auth is configured, listing APIs require a signed-in user.
+    # Core analysis mode: hide account requirements so listing checks can run anonymously.
+    # Default on until accounts are explicitly turned back on.
+    core_mode: bool = True
+    # Opt-in accounts. Ignored while core_mode is true.
+    auth_enabled: bool = False
+    # When true and accounts are enabled, listing APIs require a signed-in user.
     auth_required: bool = True
 
     local_upload_dir: str = "./data/uploads"
@@ -59,8 +64,12 @@ class Settings(BaseSettings):
         return bool(self.supabase_url and (self.supabase_jwt_secret or self.supabase_anon_key))
 
     @property
+    def accounts_active(self) -> bool:
+        return (not self.core_mode) and self.auth_enabled
+
+    @property
     def require_auth(self) -> bool:
-        return self.auth_configured and self.auth_required
+        return self.accounts_active and self.auth_configured and self.auth_required
 
     @property
     def upload_path(self) -> Path:

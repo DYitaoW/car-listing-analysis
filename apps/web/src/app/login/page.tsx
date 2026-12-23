@@ -6,6 +6,7 @@ import { FormEvent, Suspense, useEffect, useState } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useAuth } from "@/components/AuthProvider";
+import { coreMode } from "@/lib/features";
 
 function LoginForm() {
   const router = useRouter();
@@ -73,12 +74,13 @@ function LoginForm() {
     <div className="mx-auto w-full max-w-md border border-panel-border bg-panel p-6 md:p-8">
       {!configured ? (
         <div className="space-y-3">
-          <h1 className="font-display text-3xl text-ink">Auth not configured</h1>
+          <h1 className="font-display text-3xl text-ink">
+            {coreMode ? "Accounts are off" : "Auth not configured"}
+          </h1>
           <p className="text-sm leading-relaxed text-muted">
-            Add <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-            <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{" "}
-            <code className="font-mono text-xs">.env</code>, then enable Email and Google providers
-            in the Supabase dashboard.
+            {coreMode
+              ? "Core mode keeps login disabled so you can test listing analysis. Checks still run without an account. To turn accounts back on later, set NEXT_PUBLIC_CORE_MODE=false and NEXT_PUBLIC_AUTH_ENABLED=true."
+              : "Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env, then enable Email and Google providers in the Supabase dashboard."}
           </p>
           <Link href="/check" className="btn-primary inline-flex">
             Continue without account

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useAuth } from "@/components/AuthProvider";
+import { coreMode } from "@/lib/features";
 
 function SettingsBody() {
   const router = useRouter();
@@ -100,7 +101,9 @@ function SettingsBody() {
       <div className="border border-panel-border bg-panel p-6">
         <h1 className="font-display text-3xl text-ink">Account settings</h1>
         <p className="mt-3 text-sm text-muted">
-          Supabase Auth is not configured, so there is no account to manage yet.
+          {coreMode
+            ? "Core mode keeps account settings off. Listing checks still work anonymously."
+            : "Supabase Auth is not configured, so there is no account to manage yet."}
         </p>
       </div>
     );

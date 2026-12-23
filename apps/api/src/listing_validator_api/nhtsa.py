@@ -6,6 +6,7 @@ import httpx
 
 from listing_validator_api.schemas import (
     ComplaintComponent,
+    EquipmentItem,
     ModelIssuesInfo,
     RecallCampaign,
     RecallsInfo,
@@ -26,6 +27,53 @@ def _clean(value: object) -> str | None:
     if not text or text.lower() in {"not applicable", "null", "none", "0"}:
         return None
     return text
+
+
+# vPIC equipment fields. An empty value means the manufacturer did not report it,
+# not that the vehicle lacks the feature.
+_EQUIPMENT_FIELDS: tuple[tuple[str, str], ...] = (
+    ("ABS", "Anti-lock brakes"),
+    ("ESC", "Electronic stability control"),
+    ("TractionControl", "Traction control"),
+    ("TPMS", "Tire pressure monitoring"),
+    ("BackupCamera", "Backup camera"),
+    ("RearVisibilitySystem", "Rear visibility camera"),
+    ("BlindSpotMon", "Blind-spot monitoring"),
+    ("BlindSpotIntervention", "Blind-spot intervention"),
+    ("LaneDepartureWarning", "Lane departure warning"),
+    ("LaneKeepSystem", "Lane keeping assist"),
+    ("LaneCenteringAssistance", "Lane centering"),
+    ("AdaptiveCruiseControl", "Adaptive cruise control"),
+    ("ForwardCollisionWarning", "Forward collision warning"),
+    ("CIB", "Crash imminent braking"),
+    ("DynamicBrakeSupport", "Dynamic brake support"),
+    ("PedestrianAutomaticEmergencyBraking", "Pedestrian automatic emergency braking"),
+    ("RearAutomaticEmergencyBraking", "Rear automatic emergency braking"),
+    ("RearCrossTrafficAlert", "Rear cross-traffic alert"),
+    ("ParkAssist", "Park assist"),
+    ("DaytimeRunningLight", "Daytime running lights"),
+    ("KeylessIgnition", "Keyless ignition"),
+    ("AutoReverseSystem", "Auto-reverse windows"),
+    ("AdaptiveHeadlights", "Adaptive headlights"),
+    ("SemiautomaticHeadlampBeamSwitching", "Automatic high beams"),
+    ("AirBagLocFront", "Front airbags"),
+    ("AirBagLocSide", "Side airbags"),
+    ("AirBagLocCurtain", "Curtain airbags"),
+    ("AirBagLocKnee", "Knee airbags"),
+    ("SeatBeltsAll", "Seat belt type"),
+)
+
+
+def equipment_from_vpic(row: dict) -> list[EquipmentItem]:
+    items: list[EquipmentItem] = []
+    seen: set[str] = set()
+    for key, label in _EQUIPMENT_FIELDS:
+        value = _clean(row.get(key))
+        if not value or label in seen:
+            continue
+        seen.add(label)
+        items.append(EquipmentItem(name=label, status=value, source="nhtsa_vpic"))
+    return items
 
 
 async def decode_vin(vin: str) -> VinDecoded | None:
@@ -58,6 +106,18 @@ async def decode_vin(vin: str) -> VinDecoded | None:
             plant_country=_clean(row.get("PlantCountry")),
             vehicle_type=_clean(row.get("VehicleType")),
             error_text=_clean(row.get("ErrorText")),
+            transmission_speeds=_clean(row.get("TransmissionSpeeds")),
+            engine_model=_clean(row.get("EngineModel")),
+            engine_configuration=_clean(row.get("EngineConfiguration")),
+            turbo=_clean(row.get("Turbo")),
+            electrification_level=_clean(row.get("ElectrificationLevel")),
+            fuel_type_secondary=_clean(row.get("FuelTypeSecondary")),
+            seats=_clean(row.get("Seats")),
+            gvwr=_clean(row.get("GVWR")),
+            body_cab_type=_clean(row.get("BodyCabType")),
+            wheelbase_in=_clean(row.get("WheelBaseShort")),
+            manufacturer=_clean(row.get("Manufacturer")),
+            equipment=equipment_from_vpic(row),
         )
 
 

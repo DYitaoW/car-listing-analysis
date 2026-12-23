@@ -48,7 +48,9 @@ export default function MyListingsPage() {
             My listings
           </h1>
           <p className="mt-3 text-base text-muted">
-            Checks you ran while signed in stay attached to your account.
+            {configured
+              ? "Checks you ran while signed in stay attached to your account."
+              : "Checks you run in core mode stay on this machine so you can reopen the analysis."}
           </p>
         </header>
 
@@ -64,7 +66,7 @@ export default function MyListingsPage() {
         {error ? <p className="text-sm text-danger">{error}</p> : null}
         {busy ? <p className="text-sm text-muted">Loading…</p> : null}
 
-        {!busy && user ? (
+        {!busy && (!configured || user) ? (
           items.length === 0 ? (
             <div className="border border-panel-border bg-panel p-6">
               <p className="text-ink">No saved listings yet.</p>

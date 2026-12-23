@@ -32,10 +32,15 @@ SUPABASE_JWT_SECRET=...          # Project Settings → API → JWT Secret
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=...
 AUTH_REQUIRED=true
+# Accounts stay off until both of these are set:
+CORE_MODE=false
+AUTH_ENABLED=true
+NEXT_PUBLIC_CORE_MODE=false
+NEXT_PUBLIC_AUTH_ENABLED=true
 ```
 
 `SUPABASE_JWT_SECRET` lets the FastAPI server verify access tokens locally. If it is blank but the anon key is set, the API falls back to calling Supabase Auth’s `/user` endpoint.
 
 ## Local without Auth
 
-Leave the Supabase Auth vars empty. The checker stays usable without sign-in, and listings are not tied to an account.
+Default **core mode** (`CORE_MODE=true`) keeps login off even if Supabase keys exist. Leave `AUTH_ENABLED=false` while testing listing analysis. The checker stays usable without sign-in, and listings are not tied to an account.

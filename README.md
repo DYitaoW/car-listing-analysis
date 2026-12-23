@@ -14,7 +14,7 @@ This is **not** a Carfax substitute and does **not** verify titles. Reports alwa
 | Shared types | `packages/types`, `packages/api-client` |
 | Object storage | **Supabase Storage** (preferred) or local disk stub |
 | Jobs | In-process asyncio (default) or Redis + ARQ |
-| VIN / recalls | NHTSA vPIC + NHTSA Recalls (free) |
+| VIN / recalls / catalog | NHTSA vPIC, NHTSA Recalls, NHTSA NCAP, EPA FuelEconomy.gov (free) |
 | Vision LLM | Local photo inspection always · `stub` (default) · Gemini · Ollama |
 
 ### Why Supabase (not Firebase) for storage
@@ -83,7 +83,7 @@ pnpm start
 
 The browser talks to `/api/lv` on the web origin; the Next server proxies that to the API.
 
-`LLM_PROVIDER=stub` still inspects uploaded photos and, when a VIN is present, calls NHTSA. Set `LLM_PROVIDER=gemini` (with `GEMINI_API_KEY`) or `LLM_PROVIDER=ollama` to compare photos with the description.
+`LLM_PROVIDER=stub` still inspects uploaded photos and calls public vehicle catalogs. A VIN is decoded with NHTSA vPIC for trim and factory equipment. Year/make/model lookups add NHTSA crash-test variants and ratings, plus EPA powertrain configurations when that service responds. Set `LLM_PROVIDER=gemini` (with `GEMINI_API_KEY`) or `LLM_PROVIDER=ollama` to compare photos with the description.
 
 Copy `.env.example` to `.env` for optional Supabase / Gemini keys (`install.cmd` / `install.sh` do this automatically).
 
@@ -134,12 +134,16 @@ SUPABASE_JWT_SECRET=your-jwt-secret
 SUPABASE_STORAGE_BUCKET=listing-images
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+CORE_MODE=false
+AUTH_ENABLED=true
 AUTH_REQUIRED=true
+NEXT_PUBLIC_CORE_MODE=false
+NEXT_PUBLIC_AUTH_ENABLED=true
 ```
 
-Without Supabase Auth vars, the site still works anonymously and images land under `apps/api/data/uploads`.
+By default the project runs in **core mode**: login and account settings stay in the code but are turned off, and listing analysis works anonymously even if Supabase keys are present. Images land under `apps/api/data/uploads` unless Storage is configured.
 
-With Auth configured, `/check` requires sign-in and listings are saved under **My listings**. Account password reset, sign-out, and delete live at `/settings`.
+To re-enable accounts later, set `CORE_MODE=false`, `AUTH_ENABLED=true`, and the matching `NEXT_PUBLIC_*` flags, then restart web + API. With accounts on and Auth configured, `/check` requires sign-in and listings are saved under **My listings**. Account password reset, sign-out, and delete live at `/settings`.
 
 The homepage includes a **demo listing** (`/#demo`, or `/check?demo=1`). Write endpoints are rate-limited per IP/user (`RATE_LIMIT_ENABLED=true`).
 
